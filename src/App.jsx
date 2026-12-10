@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import './App.css';
 import Header from './components/Header';
 import RingkasanData from './components/RingkasanData';
 import FormMahasiswa from './components/FormMahasiswa';
 import DaftarMahasiswa from './components/DaftarMahasiswa';
+import { filterMahasiswa } from './utils/mahasiswaHelper';
 
 function App() {
   const [daftarMahasiswa, setDaftarMahasiswa] = useState([
@@ -27,16 +28,40 @@ function App() {
     },
   ]);
 
-  const tambahMahasiswa = (mahasiswaBaru) => {
-    setDaftarMahasiswa([...daftarMahasiswa, mahasiswaBaru]);
-  };
+  const [kataKunci, setKataKunci] = useState('');
+  const [kataKunciDebounce, setKataKunciDebounce] = useState('');
+
+  // Optimisasi 1: Debouncing input pencarian (tunda 300ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setKataKunciDebounce(kataKunci);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [kataKunci]);
+
+  // Optimisasi 2: useMemo & useCallback cegah komputasi/render ulang berlebihan
+  const hasilFilter = useMemo(() => {
+    return filterMahasiswa(daftarMahasiswa, kataKunciDebounce);
+  }, [daftarMahasiswa, kataKunciDebounce]);
+
+  const tambahMahasiswa = useCallback((mahasiswaBaru) => {
+    setDaftarMahasiswa((prev) => [...prev, mahasiswaBaru]);
+  }, []);
 
   return (
     <div className="container">
       <Header />
-      <RingkasanData total={daftarMahasiswa.length} />
+      <RingkasanData total={hasilFilter.length} />
       <FormMahasiswa onTambah={tambahMahasiswa} />
-      <DaftarMahasiswa daftarMahasiswa={daftarMahasiswa} />
+      <input
+        type="text"
+        className="input-cari"
+        placeholder="Cari mahasiswa (nama, NIM, atau jurusan)..."
+        value={kataKunci}
+        onChange={(e) => setKataKunci(e.target.value)}
+      />
+      <DaftarMahasiswa daftarMahasiswa={hasilFilter} />
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 function KartuMahasiswa({ nim, nama, jurusan }) {
   return (
     <div className="kartu-mahasiswa">
@@ -8,4 +10,4 @@ function KartuMahasiswa({ nim, nama, jurusan }) {
   );
 }
 
-export default KartuMahasiswa;
+export default memo(KartuMahasiswa);
